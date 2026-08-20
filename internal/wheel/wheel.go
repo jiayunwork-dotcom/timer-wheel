@@ -296,7 +296,6 @@ func (w *Wheel) flush(now time.Time) {
 				continue
 			}
 			e.bucket = nil
-			w.root.addEntry(e)
 		}
 	}
 }
