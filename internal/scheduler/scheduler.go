@@ -9,8 +9,6 @@ package scheduler
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -98,10 +96,7 @@ func (s *Scheduler) Schedule(delay time.Duration, fn func()) (int64, error) {
 // identically to Schedule.
 func (s *Scheduler) ScheduleWith(delay time.Duration, opts ScheduleOptions, fn func()) (int64, error) {
 	if delay < 0 {
-		return 0, fmt.Errorf("timer-wheel: negative delay %s", delay)
-	}
-	if fn == nil {
-		return 0, errors.New("timer-wheel: nil callback")
+		delay = 0
 	}
 	s.mu.Lock()
 	s.seq++

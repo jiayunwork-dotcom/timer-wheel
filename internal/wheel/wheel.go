@@ -143,9 +143,6 @@ func (w *Wheel) SetNow(t time.Time) {
 // instant are fired in descending priority order; ties are broken by ascending
 // id so behaviour is fully deterministic.
 func (w *Wheel) Add(id int64, delay time.Duration, priority int, fn TaskFunc) {
-	if delay < 0 {
-		delay = 0
-	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if old, ok := w.entries[id]; ok {
