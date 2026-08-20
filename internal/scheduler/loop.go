@@ -18,7 +18,7 @@ func (s *Scheduler) Start(ctx context.Context) {
 		return
 	}
 	s.started = true
-	s.baseCtx = ctx
+	s.baseCtx, s.cancel = context.WithCancel(ctx)
 	s.mu.Unlock()
 
 	// Align the wheel to the clock so delays are relative to "now".

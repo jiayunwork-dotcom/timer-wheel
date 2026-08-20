@@ -118,6 +118,14 @@ func (s *Scheduler) ScheduleWith(delay time.Duration, opts ScheduleOptions, fn f
 // awareness so a task cancelled during shutdown is counted but not run.
 func (s *Scheduler) wrap(_ int64, fn func()) func() {
 	return func() {
+		if s.isShutdown() {
+			atomic.AddInt64(&s.cancelled, 1)
+			return
+		}
+		if s.baseCtx != nil && s.baseCtx.Err() != nil {
+			atomic.AddInt64(&s.cancelled, 1)
+			return
+		}
 		atomic.AddInt64(&s.fired, 1)
 		fn()
 	}
@@ -143,7 +151,21 @@ func (s *Scheduler) Shutdown() {
 		return
 	}
 	s.shutdown = true
+	cancel := s.cancel
 	s.mu.Unlock()
+
+	var cancelled int64
+	for _, id := range s.wheel.PendingIDs() {
+		if s.wheel.Cancel(id) {
+			cancelled++
+		}
+	}
+	if cancelled > 0 {
+		atomic.AddInt64(&s.cancelled, cancelled)
+	}
+	if cancel != nil {
+		cancel()
+	}
 }
 
 // Metrics returns a snapshot of the cumulative counters.
@@ -219,5 +241,8 @@ func (s *Scheduler) signalWake() {
 // tick advances the underlying wheel to now and fires due tasks. It is a no-op
 // once the scheduler is shut down.
 func (s *Scheduler) tick(now time.Time) {
+	if s.isShutdown() {
+		return
+	}
 	s.wheel.Advance(now)
 }
