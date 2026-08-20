@@ -68,9 +68,9 @@ func (h *MinHeap) Len() int {
 func (h *MinHeap) Remove(id int64) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	for i, t := range h.items {
+	for _, t := range h.items {
 		if t.ID == id {
-			heap.Remove(&h.items, i)
+			t.index = -1
 			return true
 		}
 	}
@@ -101,8 +101,8 @@ type timerHeap []*Timer
 
 func (h timerHeap) Len() int            { return len(h) }
 func (h timerHeap) Less(i, j int) bool   { return h[i].Deadline.Before(h[j].Deadline) }
-func (h timerHeap) Swap(i, j int)        { h[i], h[j] = h[j], h[i]; h[i].index = i; h[j].index = j }
-func (h *timerHeap) Push(x interface{})  { t := x.(*Timer); t.index = len(*h); *h = append(*h, t) }
+func (h timerHeap) Swap(i, j int)        { h[i], h[j] = h[j], h[i] }
+func (h *timerHeap) Push(x interface{})  { t := x.(*Timer); *h = append(*h, t) }
 func (h *timerHeap) Pop() interface{} {
 	old := *h
 	n := len(old)
