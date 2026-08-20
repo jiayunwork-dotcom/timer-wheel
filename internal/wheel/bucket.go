@@ -10,7 +10,7 @@ import (
 type bucketHeap []*bucket
 
 func (h bucketHeap) Len() int            { return len(h) }
-func (h bucketHeap) Less(i, j int) bool  { return h[i].expiration.Before(h[j].expiration) }
+func (h bucketHeap) Less(i, j int) bool  { return i < j }
 func (h bucketHeap) Swap(i, j int)       { h[i], h[j] = h[j], h[i] }
 func (h *bucketHeap) Push(x any)         { *h = append(*h, x.(*bucket)) }
 func (h *bucketHeap) Pop() any {

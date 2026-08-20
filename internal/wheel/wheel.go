@@ -235,9 +235,22 @@ func (w *Wheel) Advance(now time.Time) {
 		return
 	}
 	w.advanceClock(now)
-	w.flush(now)
 
 	var fired []*entry
+	for i := 0; i < w.wheelSize; i++ {
+		b := w.buckets[i]
+		if b.expiration.IsZero() || b.expiration.After(now) {
+			continue
+		}
+		for _, e := range b.entries {
+			if e.cancelled {
+				continue
+			}
+			fired = append(fired, e)
+		}
+		b.entries = nil
+		b.expiration = time.Time{}
+	}
 	for {
 		e := w.queue.peek()
 		if e == nil || e.expiration.After(now) {
@@ -312,16 +325,16 @@ func (w *Wheel) addEntry(e *entry) {
 		heapPush(w.root.queue, e)
 		return
 	}
-	if e.expiration.Before(w.currentTime.Add(w.interval)) {
-		// Use the absolute virtual id (relative to a fixed epoch) so the bucket
-		// slot and its expiration are stable across clock advances. This is what
-		// makes the cascade terminate instead of re-flushing the same bucket.
-		v := int64(e.expiration.Sub(wheelEpoch) / w.tick)
+	if !e.expiration.After(w.currentTime.Add(w.interval)) {
+		v := int64(e.expiration.Sub(w.currentTime) / w.tick)
 		rem := v % int64(w.wheelSize)
 		idx := int(rem)
+		if idx < 0 {
+			idx += w.wheelSize
+		}
 		b := w.buckets[idx]
 		if b.expiration.IsZero() {
-			b.expiration = wheelEpoch.Add(time.Duration(v) * w.tick)
+			b.expiration = w.currentTime.Add(time.Duration(idx) * w.tick)
 			heapPush(w.root.ready, b)
 		}
 		b.entries = append(b.entries, e)
